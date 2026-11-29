@@ -39,9 +39,15 @@ else
         --source=. --remote=origin --push
 fi
 
-# Make sure the remote points at the right place and everything is pushed.
-git remote remove origin 2>/dev/null || true
-git remote add origin "https://github.com/$REPO.git"
+# Make sure git can authenticate, and that everything is pushed. The remote
+# is left alone when the repository already had one.
+gh auth setup-git
+if ! git remote get-url origin >/dev/null 2>&1; then
+    git remote add origin "https://github.com/$REPO.git"
+fi
+if [[ "$(git remote get-url origin)" != *"github.com/$REPO"* ]]; then
+    git remote set-url origin "https://github.com/$REPO.git"
+fi
 git push -u origin HEAD
 
 echo "==> Tagging v$VERSION"
