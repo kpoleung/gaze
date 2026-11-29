@@ -29,15 +29,26 @@ The pointer itself moves through the Wayland virtual pointer protocol, which
 Hyprland supports natively. That means no root access, no `uinput`, and no
 X server.
 
-## Running it
+## Installing it
+
+As an Arch package, which is how it is meant to be run:
 
 ```sh
-bin/build     # build the binary
-bin/install   # install into ~/.local and set up the Python environment
-gaze          # run it
+bin/package       # build the package and install it with pacman
+systemctl --user enable --now gaze.service
 ```
 
-The app appears in the launcher as **Gaze**.
+That installs `/usr/bin/gaze`, the worker, the face model, a systemd user
+service, and a launcher entry. The service starts the app when you log in
+and restarts it if it falls over.
+
+Without root, install it into your own home directory instead:
+
+```sh
+bin/install       # installs into ~/.local and enables the service too
+```
+
+Either way the app appears in the launcher as **Gaze**.
 
 It can also be started in a particular state:
 
@@ -102,6 +113,12 @@ pointer the wrong way.
 ## Layout
 
 ```text
+bin/build             qmake6 and make
+bin/install           install into ~/.local, no root needed
+bin/package           build an Arch package and install it with pacman
+bin/test              run the C++ tests
+pkgbuild/PKGBUILD     the recipe for omarchy-pkgs
+pkgbuild/gaze.service the systemd user service
 src/main.cpp          app setup, hands the backend and theme to QML
 src/backend.{h,cpp}   the app's state: the worker, calibration, the pointer
 src/theme.{h,cpp}     follows the live Omarchy theme
@@ -129,6 +146,19 @@ python3 tests/test_gaze.py  # the geometry and calibration tests
 - A camera at `/dev/video1`
 - `qmake6`, `make`, and a C++ compiler
 - Python 3 with `mediapipe`, `opencv-python-headless`, and `numpy`
+
+The package builds its own environment for MediaPipe, since there is no
+Arch package for it. numpy and OpenCV come from the Arch repositories and
+are reused rather than downloaded again.
+
+## Publishing
+
+The recipe in `pkgbuild/` follows the omarchy-pkgs layout: a `PKGBUILD` and
+`.omarchy/package.json` with `source: local`, `auto_merge`, and an
+`upstream.watch` on the GitHub repository, so a new release syncs itself.
+
+To ship it, tag `v<version>` and make a GitHub release, then add the
+package to `omacom/omarchy-pkgs` under `pkgbuilds/gaze/`.
 
 ## Licence
 
