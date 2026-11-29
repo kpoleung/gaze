@@ -104,7 +104,8 @@ git commit -q -m "Add gaze: steer the mouse with your eyes"
 
 echo "==> Opening the pull request"
 # The fork has to be created before the branch can be pushed to it.
-FORK="kpoleung/$OMARCHY_PKGS"
+# The fork lives under the user's account, with the same name as upstream.
+FORK="kpoleung/$(basename "$OMARCHY_PKGS")"
 if ! gh repo view "$FORK" >/dev/null 2>&1; then
     gh repo fork "$OMARCHY_PKGS" --clone=false
 fi
