@@ -54,10 +54,15 @@ package() {
   # The Python environment the worker runs in.
   mkdir -p "$pkgdir/usr/lib/gaze"
   cp -a "$srcdir/venv" "$pkgdir/usr/lib/gaze/venv"
-  # pip drops a homoglyph-named file into the environment as a typo-squatting
-  # guard. It has no place in a distributed package and cannot be encoded in
-  # the archive's filenames.
-  find "$pkgdir/usr/lib/gaze/venv" -name '*thon' ! -name 'python*' -delete
+  # pip drops a file named with a Greek pi into the environment's bin
+  # directory as a typo-squatting guard. It has no place in a distributed
+  # package, and its name cannot be encoded in the archive's filenames.
+  find "$pkgdir/usr/lib/gaze/venv/bin" -maxdepth 1 -type f -print0 |
+    while IFS= read -r -d '' entry; do
+      case "$(basename "$entry")" in
+        *[!a-zA-Z0-9._-]*) rm -f "$entry" ;;
+      esac
+    done
   # The venv's interpreter is a symlink into the build tree; point it at the
   # system's Python instead.
   ln -sf /usr/bin/python3 "$pkgdir/usr/lib/gaze/venv/bin/python"
