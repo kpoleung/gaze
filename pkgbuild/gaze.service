@@ -1,8 +1,10 @@
 [Unit]
 Description=Gaze, steer the mouse with your eyes
 Documentation=https://github.com/kpoleung/gaze
+# StartLimitIntervalSec belongs here, not in the service section.
+StartLimitIntervalSec=120
+StartLimitBurst=3
 After=grapheme-session.target
-PartOf=grapheme-session.target
 
 [Service]
 Type=simple
@@ -11,8 +13,8 @@ ExecStart=/usr/bin/gaze
 # would just spin, so give up after a few tries.
 Restart=on-failure
 RestartSec=5
-StartLimitBurst=3
-StartLimitIntervalSec=120
 
 [Install]
-WantedBy=grapheme-session.target
+# grapheme-session.target does not exist everywhere, so use the target that
+# is always present for a logged-in session.
+WantedBy=default.target
