@@ -18,16 +18,28 @@ mkdir -p "$BUILD_DIR"
 # the build directory or the git history.
 git archive --format=tar --prefix="gaze-${VERSION}/" HEAD | tar -x -C "$BUILD_DIR"
 
+echo "==> Building the package"
 PKGDIR="$BUILD_DIR/pkgbuild-local"
 mkdir -p "$PKGDIR"
 sed -e "s|^source=.*|source=(\"$TARBALL\")|" \
     -e "s|^sha256sums=.*|sha256sums=('SKIP')|" \
     pkgbuild/PKGBUILD > "$PKGDIR/PKGBUILD"
 
-echo "==> Building the package"
-cd "$BUILD_DIR"
+# The tarball has to sit next to the PKGBUILD that refers to it.
 BSDTAR=$(command -v bsdtar || command -v tar)
-$BSDTAR -cf "$TARBALL" "gaze-${VERSION}"
+(cd "$BUILD_DIR" && $BSDTAR -cf "$PKGDIR/$TARBALL" "gaze-${VERSION}")
+
+echo "==> Checking the dependencies"
+# numpy and OpenCV come from the Arch repositories, so install them first if
+# they are missing, rather than failing the build with a bare message.
+MISSING=()
+for dep in python-numpy python-opencv python-pip; do
+    pacman -Qi "$dep" >/dev/null 2>&1 || MISSING+=("$dep")
+done
+if [[ ${#MISSING[@]} -gt 0 ]]; then
+    echo "  installing: ${MISSING[*]}"
+    pkexec pacman -S --needed --noconfirm "${MISSING[@]}"
+fi
 
 echo "==> Installing with pacman"
 # makepkg cannot install to /usr on its own, so build here and install with

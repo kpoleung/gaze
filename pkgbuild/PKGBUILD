@@ -33,11 +33,15 @@ build() {
   make -j"$(nproc)"
 
   # MediaPipe has no Arch package, so it goes into a private environment
-  # beside the app. The system packages for numpy and OpenCV are reused
-  # through --system-site-packages rather than being downloaded again.
+  # beside the app. numpy and OpenCV come from the Arch repositories and are
+  # reused through --system-site-packages rather than being downloaded again.
   python -m venv --system-site-packages "$srcdir/venv"
-  "$srcdir/venv/bin/pip" install --no-deps mediapipe
-  "$srcdir/venv/bin/pip" install absl-py flatbuffers protobuf matplotlib sounddevice certifi
+  "$srcdir/venv/bin/pip" install --no-deps mediapipe matplotlib
+  # Everything MediaPipe and matplotlib need, except numpy, which the
+  # system already provides.
+  "$srcdir/venv/bin/pip" install \
+    absl-py certifi contourpy cycler flatbuffers fonttools kiwisolver \
+    packaging pillow protobuf pyparsing python-dateutil sounddevice
 }
 
 package() {
@@ -48,6 +52,7 @@ package() {
   install -Dm644 models/face_landmarker.task "$pkgdir/usr/share/gaze/face_landmarker.task"
 
   # The Python environment the worker runs in.
+  mkdir -p "$pkgdir/usr/lib/gaze"
   cp -a "$srcdir/venv" "$pkgdir/usr/lib/gaze/venv"
   # The venv's interpreter is a symlink into the build tree; point it at the
   # system's Python instead.
