@@ -41,14 +41,11 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
     pkexec pacman -S --needed --noconfirm "${MISSING[@]}"
 fi
 
-echo "==> Installing with pacman"
-# makepkg cannot install to /usr on its own, so build here and install with
-# pacman through pkexec, which asks for the password graphically.
-makepkg -f --noconfirm --packagelist 2>/dev/null || true
+echo "==> Building the package"
 cd "$PKGDIR"
-makepkg -f --noconfirm 2>&1 | tail -20
+makepkg -f --noconfirm 2>&1 | tail -25
 
-PACKAGE=$(ls -t "$PKGDIR"/gaze-*.pkg.tar.zst 2>/dev/null | head -1)
+PACKAGE=$(ls -t "$PKGDIR"/gaze-*.pkg.tar.* 2>/dev/null | head -1)
 if [[ -z "$PACKAGE" ]]; then
     echo "No package was produced" >&2
     exit 1
