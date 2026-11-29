@@ -103,11 +103,14 @@ git add pkgbuilds/gaze release/owners.json
 git commit -q -m "Add gaze: steer the mouse with your eyes"
 
 echo "==> Opening the pull request"
-FORK=$(gh repo view --json owner --jq .owner.login 2>/dev/null || echo "")
-if [[ -n "$FORK" && "$FORK" != "omacom" ]]; then
-    # Fork so the branch can be pushed from here.
-    gh repo fork "$OMARCHY_PKGS" --clone=false --remote=false >/dev/null 2>&1 || true
-    git remote add fork "https://github.com/$FORK/$OMARCHY_PKGS.git" 2>/dev/null || true
+# The fork has to be created before the branch can be pushed to it.
+FORK="kpoleung/$OMARCHY_PKGS"
+if ! gh repo view "$FORK" >/dev/null 2>&1; then
+    gh repo fork "$OMARCHY_PKGS" --clone=false --remote=false
+fi
+if [[ -n "$FORK" ]]; then
+    git remote remove fork 2>/dev/null || true
+    git remote add fork "https://github.com/$FORK.git"
     git push -u fork "feat/gaze"
     BODY_FILE="$WORK/pr-body.md"
     cat > "$BODY_FILE" <<EOF
@@ -124,7 +127,7 @@ EOF
         --title "Add gaze: steer the mouse with your eyes" \
         --body-file "$BODY_FILE"
 else
-    echo "  you are not a fork owner; push the branch yourself:"
+    echo "  could not set up the fork; push the branch yourself:"
     echo "    cd $WORK/omarchy-pkgs && git push origin feat/gaze"
 fi
 
