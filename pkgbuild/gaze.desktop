@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Gaze
+Name[zh_CN]=凝視
+Name[zh_TW]=凝視
+Comment=Steer the mouse with your eyes
+Comment[zh_CN]=用眼睛控制滑鼠
+Comment[zh_TW]=用眼睛控制滑鼠
+Exec=gaze
+Icon=gaze
+Terminal=false
+Categories=Utility;
+Keywords=eye;gaze;mouse;pointer;accessibility;

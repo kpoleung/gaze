@@ -1,0 +1,38 @@
+# Maintainer: Kpo Leung <kpo@kpoleung.com>
+pkgname=gaze
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Steer the mouse with your eyes"
+arch=('aarch64' 'x86_64')
+url="https://github.com/kpoleung/gaze"
+license=('MIT')
+depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'wayland' 'python' 'python-numpy' 'opencv')
+makedepends=('qt6-base' 'base-devel' 'wayland-protocols')
+optdepends=('python-mediapipe: the face and iris tracking that gaze estimation needs')
+provides=('gaze')
+source=("gaze-$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$srcdir/gaze-$pkgver"
+    printf "%s.r0" "$(git rev-list --count HEAD)"
+}
+
+build() {
+    cd "$srcdir/gaze-$pkgver"
+    qmake6 gaze.pro
+    make -j"$(nproc)"
+}
+
+package() {
+    cd "$srcdir/gaze-$pkgver"
+
+    install -Dm755 build/gaze "$pkgdir/usr/bin/gaze"
+    install -Dm755 worker/gaze_worker.py "$pkgdir/usr/share/gaze/gaze_worker.py"
+    install -Dm644 models/face_landmarker.task "$pkgdir/usr/share/gaze/face_landmarker.task"
+
+    install -Dm644 pkgbuild/gaze.desktop "$pkgdir/usr/share/applications/gaze.desktop"
+    install -Dm644 pkgbuild/gaze.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/gaze.svg"
+
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,11 @@
+build/
+*.o
+moc_*.cpp
+moc_*.h
+*.moc
+.qmake.stash
+Makefile
+.wlr-virtual-pointer-unstable-v1-code.*
+__pycache__/
+*.pyc
+docs/screenshot.png

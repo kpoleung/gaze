@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="24" fill="#151b22"/>
+  <!-- An eye, with the iris off-centre as if it is looking to the side. -->
+  <path d="M18 64 C 38 38, 90 38, 110 64 C 90 90, 38 90, 18 64 Z"
+        fill="none" stroke="#f4efe6" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="74" cy="64" r="15" fill="#e3924a"/>
+  <circle cx="74" cy="64" r="6" fill="#151b22"/>
+</svg>

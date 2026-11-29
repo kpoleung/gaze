@@ -1,0 +1,113 @@
+# Gaze
+
+Steer the mouse with your eyes.
+
+Gaze watches the MacBook Pro's webcam, finds your eyes in the picture, and
+works out where you are looking on the screen. It then moves the pointer
+there.
+
+![The Gaze window showing a tracked face and the gaze indicator](docs/screenshot.png)
+
+## How it works
+
+The webcam gives a picture, not your gaze. Gaze turns that picture into a
+direction with three steps:
+
+1. **Find the eyes.** MediaPipe's face landmarker gives 478 points on the
+   face, including the centre and rim of each iris.
+2. **Measure the look.** For each eye it takes the iris centre relative to
+   the two eyelid corners. That gives a horizontal offset (how far the iris
+   has rolled left or right) and a vertical one (how far it has rolled up or
+   down). The two eyes are averaged, because they should agree.
+3. **Learn your mapping.** Raw eye offsets do not correspond to screen
+   positions — they depend on your face, your distance from the screen, and
+   where the camera sits. So Gaze asks you to look at nine points across the
+   screen and fits a line from eye offset to screen position. After that it
+   knows where you are looking.
+
+The pointer itself moves through the Wayland virtual pointer protocol, which
+Hyprland supports natively. That means no root access, no `uinput`, and no
+X server.
+
+## Running it
+
+```sh
+bin/build     # build the binary
+bin/install   # install into ~/.local and set up the Python environment
+gaze          # run it
+```
+
+The app appears in the launcher as **Gaze**.
+
+## Using it
+
+| Key | What it does |
+| --- | --- |
+| `C` | Start calibration |
+| `Space` | Start or stop steering the pointer |
+| `Esc` | Cancel calibration |
+| `?` | Show the shortcuts |
+| `Q` | Quit |
+
+**Calibrate first.** Press `C` and look at each circle as it appears. Nine
+points across the screen take about twenty seconds. The window shows a live
+indicator so you can see the mapping working.
+
+**Steering is a mode, not a default.** The pointer only follows your eyes
+while steering is on. Press `Space` to turn it on, and again to hand the
+pointer back. That way the app never fights you for the cursor.
+
+## Accuracy
+
+A laptop webcam cannot see the pupil directly, so Gaze estimates gaze from
+the position of the iris within the eye opening. That gives a usable
+direction but not a pixel-precise one — expect the pointer to land within a
+few percent of the screen from where you are really looking. It is good
+enough for coarse pointing, for selecting a region, or for keeping a window
+in view. It is not good enough to hit a small button without checking first.
+
+Two things help:
+
+- **Calibrate in the position you will use.** The mapping depends on where
+  you are sitting.
+- **Face the screen.** Turning your head changes the reading. The app
+  compensates for head rotation, but a face straight to the camera is
+  always better.
+
+Bright light helps a lot. The app lifts the contrast of dim frames
+automatically, but a well-lit face is measurably more accurate.
+
+## Layout
+
+```text
+src/main.cpp          app setup, hands the backend and theme to QML
+src/backend.{h,cpp}   the app's state: the worker, calibration, the pointer
+src/theme.{h,cpp}     follows the live Omarchy theme
+src/wayland-pointer.* absolute pointer control over the virtual pointer protocol
+src/Main.qml          the window
+src/CalibrationOverlay.qml  the full-screen target shown while calibrating
+worker/gaze_worker.py the vision worker: webcam to eye offsets to screen
+tests/                unit tests for the geometry, the calibration, and the theme
+```
+
+The vision runs in a separate Python process. The C++ side owns the window
+and the pointer; the worker owns the camera and the maths. They talk over
+newline-delimited JSON on stdin and stdout.
+
+## Tests
+
+```sh
+bin/test                    # the C++ tests
+python3 tests/test_gaze.py  # the geometry and calibration tests
+```
+
+## Requirements
+
+- Omarchy on Wayland (Hyprland)
+- A camera at `/dev/video1`
+- `qmake6`, `make`, and a C++ compiler
+- Python 3 with `mediapipe`, `opencv-python-headless`, and `numpy`
+
+## Licence
+
+MIT.

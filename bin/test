@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Build and run the C++ tests.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if ! command -v qmake6 >/dev/null; then
+    echo "qmake6 is missing. Install it with:" >&2
+    echo "  omarchy-pkg-add base-devel qt6-base qt6-declarative qt6-svg" >&2
+    exit 1
+fi
+
+mkdir -p build
+cd build
+
+qmake6 ../tests/theme_tests.pro
+make -j"$(nproc)"
+
+# Run offscreen so the test does not need a display.
+QT_QPA_PLATFORM=offscreen ./theme_tests

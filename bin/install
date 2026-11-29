@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Install the app, its worker, and the MediaPipe model under a prefix.
+#
+# The default prefix is ~/.local, so the app appears in the launcher for this
+# user without needing root. Set PREFIX=/usr/local for a system-wide install.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PREFIX="${PREFIX:-$HOME/.local}"
+DATA_DIR="$PREFIX/share/gaze"
+
+echo "==> Building"
+bin/build
+
+echo "==> Installing binary to $PREFIX/bin"
+install -Dm755 build/gaze "$PREFIX/bin/gaze"
+
+echo "==> Installing worker to $DATA_DIR"
+install -Dm755 worker/gaze_worker.py "$DATA_DIR/gaze_worker.py"
+
+echo "==> Installing the face landmark model to $DATA_DIR"
+install -Dm644 models/face_landmarker.task "$DATA_DIR/face_landmarker.task"
+
+echo "==> Installing the desktop entry"
+install -Dm644 pkgbuild/gaze.desktop "$PREFIX/share/applications/gaze.desktop"
+install -Dm644 pkgbuild/gaze.svg "$PREFIX/share/icons/hicolor/scalable/apps/gaze.svg"
+
+echo "==> Installing the Python environment"
+# Use the system interpreter explicitly: a venv built on a tool-managed
+# Python would break as soon as that tool is upgraded.
+SYSTEM_PYTHON=/usr/bin/python3
+if [[ ! -x "$DATA_DIR/venv/bin/python" ]]; then
+    "$SYSTEM_PYTHON" -m venv "$DATA_DIR/venv"
+    "$DATA_DIR/venv/bin/pip" install --quiet --upgrade pip
+    "$DATA_DIR/venv/bin/pip" install --quiet mediapipe opencv-python-headless numpy
+fi
+
+# A wrapper script rather than a symlink: a symlink to the venv's python
+# resolves through to the base interpreter and loses the venv's site-packages.
+# Remove any old symlink first, or the redirect would follow it and try to
+# overwrite the venv's own interpreter.
+rm -f "$PREFIX/bin/gaze-venv-python"
+cat >"$PREFIX/bin/gaze-venv-python" <<EOF
+#!/bin/sh
+exec "$DATA_DIR/venv/bin/python" "\$@"
+EOF
+chmod +x "$PREFIX/bin/gaze-venv-python"
+
+echo
+echo "Installed into $PREFIX. Run it with:"
+echo "  gaze"

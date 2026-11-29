@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Build the gaze binary into build/gaze.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if ! command -v qmake6 >/dev/null; then
+    echo "qmake6 is missing. Install the build set with:" >&2
+    echo "  omarchy-pkg-add base-devel qt6-base qt6-declarative qt6-svg qt6-wayland" >&2
+    exit 1
+fi
+
+mkdir -p build
+qmake6 gaze.pro
+make -j"$(nproc)"
+
+echo "Built $(pwd)/build/gaze"
