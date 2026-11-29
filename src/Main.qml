@@ -174,6 +174,16 @@ ApplicationWindow {
 
             Item { Layout.fillWidth: true }
 
+            // The raw gaze numbers, so the direction can be checked by
+            // reading them rather than by judging where the pointer went.
+            Label {
+                visible: backend.faceVisible
+                text: qsTr("gaze %1, %2").arg(backend.gazeX.toFixed(3)).arg(backend.gazeY.toFixed(3))
+                color: theme.muted
+                font.pixelSize: 12
+                font.family: "JetBrainsMono Nerd Font"
+            }
+
             Label {
                 text: backend.status
                 color: theme.muted
