@@ -10,7 +10,8 @@
 # It needs the GitHub CLI to be signed in: gh auth login
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_DIR"
 
 REPO="${REPO:-kpoleung/gaze}"
 VERSION="${VERSION:-0.1.0}"
@@ -65,8 +66,7 @@ echo "  $SHA"
 
 echo "==> Preparing the omarchy-pkgs pull request"
 rm -rf "$WORK/omarchy-pkgs"
-git clone "https://github.com/$WORK/$OMARCHY_PKGS.git" "$WORK/omarchy-pkgs" 2>/dev/null ||
-    git clone "https://github.com/$OMARCHY_PKGS.git" "$WORK/omarchy-pkgs"
+git clone "https://github.com/$OMARCHY_PKGS.git" "$WORK/omarchy-pkgs"
 cd "$WORK/omarchy-pkgs"
 
 # Their own tool sets up the directory and records the package in the owners
@@ -75,8 +75,8 @@ bin/add-package gaze --local --scaffold
 
 # Put the real recipe in place, with the checksum filled in.
 sed -e "s|^sha256sums=.*|sha256sums=('$SHA')|" \
-    "$OLDPWD/pkgbuild/PKGBUILD" > pkgbuilds/gaze/PKGBUILD
-cp "$OLDPWD/pkgbuild/hyprland-rule.lua" pkgbuilds/gaze/hyprland-rule.lua
+    "$REPO_DIR/pkgbuild/PKGBUILD" > pkgbuilds/gaze/PKGBUILD
+cp "$REPO_DIR/pkgbuild/hyprland-rule.lua" pkgbuilds/gaze/hyprland-rule.lua
 
 cat > pkgbuilds/gaze/.omarchy/package.json <<EOF
 {
