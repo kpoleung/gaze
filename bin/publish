@@ -112,7 +112,8 @@ fi
 if [[ -n "$FORK" ]]; then
     git remote remove fork 2>/dev/null || true
     git remote add fork "https://github.com/$FORK.git"
-    git push -u fork "feat/gaze"
+    # This is our own branch on our own fork, so replacing it is fine.
+    git push -u fork "feat/gaze" --force-with-lease
     BODY_FILE="$WORK/pr-body.md"
     cat > "$BODY_FILE" <<EOF
 Adds \`gaze\`, a desktop app that watches the webcam, works out where you are looking, and moves the pointer there.
