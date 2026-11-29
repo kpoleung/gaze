@@ -1,0 +1,18 @@
+[Unit]
+Description=Gaze, steer the mouse with your eyes
+Documentation=https://github.com/kpoleung/gaze
+After=grapheme-session.target
+PartOf=grapheme-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/gaze
+# The app is useless without a camera, but restarting endlessly in that case
+# would just spin, so give up after a few tries.
+Restart=on-failure
+RestartSec=5
+StartLimitBurst=3
+StartLimitIntervalSec=120
+
+[Install]
+WantedBy=grapheme-session.target

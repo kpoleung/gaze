@@ -104,12 +104,23 @@ void Backend::startWorker() {
     const QString workerPath = dataFile(QStringLiteral("gaze_worker.py"));
     const QString modelPath = dataFile(QStringLiteral("face_landmarker.task"));
 
-    // The worker needs MediaPipe, which lives in the venv beside it. Use that
-    // interpreter directly: a symlinked one resolves through to the base
-    // interpreter and loses the venv's packages.
+    // The worker needs MediaPipe, which lives in a private environment.
+    // Use that interpreter directly: a symlinked one resolves through to the
+    // base interpreter and loses the packages. The environment sits beside
+    // the worker in a user install, and under /usr/lib in a package install.
     const QString dataDir = QFileInfo(workerPath).absolutePath();
-    QString python = dataDir + QStringLiteral("/venv/bin/python");
-    if (!QFileInfo::exists(python)) {
+    const QStringList candidates = {
+        dataDir + QStringLiteral("/venv/bin/python"),
+        QStringLiteral("/usr/lib/gaze/venv/bin/python"),
+    };
+    QString python;
+    for (const QString &candidate : candidates) {
+        if (QFileInfo::exists(candidate)) {
+            python = candidate;
+            break;
+        }
+    }
+    if (python.isEmpty()) {
         python = QStandardPaths::findExecutable(QStringLiteral("gaze-venv-python"));
         if (python.isEmpty())
             python = QStringLiteral("python3");

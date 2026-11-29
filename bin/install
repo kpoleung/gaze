@@ -36,6 +36,18 @@ if [[ ! -x "$DATA_DIR/venv/bin/python" ]]; then
     "$DATA_DIR/venv/bin/pip" install --quiet mediapipe opencv-python-headless numpy
 fi
 
+echo "==> Installing the service"
+# The unit points at wherever the binary was installed, so the same unit
+# works for a user install and a system one.
+UNIT_DIR="$HOME/.config/systemd/user"
+mkdir -p "$UNIT_DIR"
+sed -e "s|^ExecStart=.*|ExecStart=$PREFIX/bin/gaze|" \
+    pkgbuild/gaze.service > "$UNIT_DIR/gaze.service"
+systemctl --user daemon-reload
+systemctl --user enable gaze.service
+echo "  enabled; start it with: systemctl --user start gaze.service"
+
+
 # A wrapper script rather than a symlink: a symlink to the venv's python
 # resolves through to the base interpreter and loses the venv's site-packages.
 # Remove any old symlink first, or the redirect would follow it and try to

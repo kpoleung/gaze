@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Build the app as an Arch package and install it with pacman.
+#
+# The package installs into /usr, so it needs root to be installed. The build
+# itself does not.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+VERSION="${VERSION:-0.1.0}"
+BUILD_DIR="${TMPDIR:-/tmp}/gaze-package"
+TARBALL="gaze-${VERSION}.tar.gz"
+
+echo "==> Preparing the source tarball"
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+# Only the files that belong in the package, so the tarball does not carry
+# the build directory or the git history.
+git archive --format=tar --prefix="gaze-${VERSION}/" HEAD | tar -x -C "$BUILD_DIR"
+
+PKGDIR="$BUILD_DIR/pkgbuild-local"
+mkdir -p "$PKGDIR"
+sed -e "s|^source=.*|source=(\"$TARBALL\")|" \
+    -e "s|^sha256sums=.*|sha256sums=('SKIP')|" \
+    pkgbuild/PKGBUILD > "$PKGDIR/PKGBUILD"
+
+echo "==> Building the package"
+cd "$BUILD_DIR"
+BSDTAR=$(command -v bsdtar || command -v tar)
+$BSDTAR -cf "$TARBALL" "gaze-${VERSION}"
+
+echo "==> Installing with pacman"
+# makepkg cannot install to /usr on its own, so build here and install with
+# pacman through pkexec, which asks for the password graphically.
+makepkg -f --noconfirm --packagelist 2>/dev/null || true
+cd "$PKGDIR"
+makepkg -f --noconfirm 2>&1 | tail -20
+
+PACKAGE=$(ls -t "$PKGDIR"/gaze-*.pkg.tar.zst 2>/dev/null | head -1)
+if [[ -z "$PACKAGE" ]]; then
+    echo "No package was produced" >&2
+    exit 1
+fi
+
+echo "==> Installing $PACKAGE"
+pkexec pacman -U --noconfirm "$PACKAGE"
+
+echo
+echo "Installed. Start it with:"
+echo "  systemctl --user enable --now gaze.service"
