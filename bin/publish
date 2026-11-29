@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Publish Gaze to GitHub and submit it to omarchy-pkgs.
+#
+# This does the whole thing:
+#   1. create the GitHub repository and push the code
+#   2. tag a release, so there is a tarball for the recipe to build from
+#   3. fill in the recipe's checksum from that tarball
+#   4. add the package to omarchy-pkgs and open a pull request
+#
+# It needs the GitHub CLI to be signed in: gh auth login
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+REPO="${REPO:-kpoleung/gaze}"
+VERSION="${VERSION:-0.1.0}"
+OMARCHY_PKGS="omacom/omarchy-pkgs"
+WORK="${TMPDIR:-/tmp}/gaze-publish"
+
+if ! gh auth status >/dev/null 2>&1; then
+    echo "The GitHub CLI is not signed in. Run: gh auth login" >&2
+    exit 1
+fi
+
+echo "==> Checking the working tree"
+if [[ -n "$(git status --porcelain)" ]]; then
+    echo "  there are uncommitted changes; commit them first" >&2
+    git status --short
+    exit 1
+fi
+
+echo "==> Creating $REPO"
+if gh repo view "$REPO" >/dev/null 2>&1; then
+    echo "  it already exists"
+else
+    gh repo create "$REPO" --public \
+        --description "Steer the mouse with your eyes" \
+        --source=. --remote=origin --push
+fi
+
+# Make sure the remote points at the right place and everything is pushed.
+git remote remove origin 2>/dev/null || true
+git remote add origin "https://github.com/$REPO.git"
+git push -u origin HEAD
+
+echo "==> Tagging v$VERSION"
+git tag -a "v$VERSION" -m "Gaze $VERSION" 2>/dev/null || true
+git push origin "v$VERSION"
+
+echo "==> Creating the release"
+if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+    gh release create "v$VERSION" \
+        --title "Gaze $VERSION" \
+        --notes "Steer the mouse with your eyes.
+
+See the README for how it works and how accurate it is."
+fi
+
+echo "==> Fetching the release tarball for its checksum"
+mkdir -p "$WORK"
+TARBALL="$WORK/gaze-$VERSION.tar.gz"
+curl -fsSL "https://github.com/$REPO/archive/refs/tags/v$VERSION.tar.gz" -o "$TARBALL"
+SHA=$(sha256sum "$TARBALL" | cut -d' ' -f1)
+echo "  $SHA"
+
+echo "==> Preparing the omarchy-pkgs pull request"
+rm -rf "$WORK/omarchy-pkgs"
+git clone "https://github.com/$WORK/$OMARCHY_PKGS.git" "$WORK/omarchy-pkgs" 2>/dev/null ||
+    git clone "https://github.com/$OMARCHY_PKGS.git" "$WORK/omarchy-pkgs"
+cd "$WORK/omarchy-pkgs"
+
+# Their own tool sets up the directory and records the package in the owners
+# file, which is what the release tooling expects.
+bin/add-package gaze --local --scaffold
+
+# Put the real recipe in place, with the checksum filled in.
+sed -e "s|^sha256sums=.*|sha256sums=('$SHA')|" \
+    "$OLDPWD/pkgbuild/PKGBUILD" > pkgbuilds/gaze/PKGBUILD
+cp "$OLDPWD/pkgbuild/hyprland-rule.lua" pkgbuilds/gaze/hyprland-rule.lua
+
+cat > pkgbuilds/gaze/.omarchy/package.json <<EOF
+{
+  "source": "local",
+  "auto_merge": true,
+  "upstream": {
+    "watch": {
+      "github": "$REPO",
+      "pattern": "v(?P<version>[0-9]+(?:\\\\.[0-9]+)*)"
+    }
+  }
+}
+EOF
+
+echo "==> Committing"
+git checkout -b "feat/gaze" 2>/dev/null || git checkout "feat/gaze"
+git add pkgbuilds/gaze release/owners.json
+git commit -q -m "Add gaze: steer the mouse with your eyes"
+
+echo "==> Opening the pull request"
+FORK=$(gh repo view --json owner --jq .owner.login 2>/dev/null || echo "")
+if [[ -n "$FORK" && "$FORK" != "omacom" ]]; then
+    # Fork so the branch can be pushed from here.
+    gh repo fork "$OMARCHY_PKGS" --clone=false --remote=false >/dev/null 2>&1 || true
+    git remote add fork "https://github.com/$FORK/$OMARCHY_PKGS.git" 2>/dev/null || true
+    git push -u fork "feat/gaze"
+    BODY_FILE="$WORK/pr-body.md"
+    cat > "$BODY_FILE" <<EOF
+Adds \`gaze\`, a desktop app that watches the webcam, works out where you are looking, and moves the pointer there.
+
+- The pointer is driven through Hyprland's virtual pointer protocol, so no root, no \`uinput\` and no X server.
+- MediaPipe has no Arch package, so the recipe builds a private environment for it and reuses the repository's numpy and OpenCV.
+- The app runs as a systemd user service and is driven over a local socket, so its window never takes the keyboard.
+
+\`pkgbuilds/gaze/hyprland-rule.lua\` has the Hyprland window rule that keeps the panel from pulling focus away from whatever you are working in.
+EOF
+    gh pr create --repo "$OMARCHY_PKGS" \
+        --base master --head "$FORK:feat/gaze" \
+        --title "Add gaze: steer the mouse with your eyes" \
+        --body-file "$BODY_FILE"
+else
+    echo "  you are not a fork owner; push the branch yourself:"
+    echo "    cd $WORK/omarchy-pkgs && git push origin feat/gaze"
+fi
+
+echo
+echo "Done."
+echo "  Repository:  https://github.com/$REPO"
+echo "  Release:     https://github.com/$REPO/releases/tag/v$VERSION"
