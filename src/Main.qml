@@ -35,6 +35,10 @@ ApplicationWindow {
         onActivated: backend.cancelCalibration()
     }
     Shortcut {
+        sequence: "P"
+        onActivated: backend.togglePause()
+    }
+    Shortcut {
         sequence: "?"
         onActivated: helpOverlay.open()
     }
@@ -67,6 +71,22 @@ ApplicationWindow {
                     id: steeringLabel
                     anchors.centerIn: parent
                     text: qsTr("Steering")
+                    font.pixelSize: 12
+                    font.bold: true
+                    color: theme.background
+                }
+            }
+
+            Rectangle {
+                visible: backend.paused
+                radius: Math.min(4, theme.radius)
+                implicitWidth: pausedLabel.implicitWidth + 20
+                implicitHeight: 26
+                color: theme.muted
+                Label {
+                    id: pausedLabel
+                    anchors.centerIn: parent
+                    text: qsTr("Paused")
                     font.pixelSize: 12
                     font.bold: true
                     color: theme.background
@@ -118,10 +138,12 @@ ApplicationWindow {
 
             Label {
                 anchors.centerIn: parent
-                visible: !backend.faceVisible
-                text: backend.tooDark
-                      ? qsTr("The room is too dark to see you")
-                      : qsTr("No face in view")
+                visible: backend.paused || !backend.faceVisible
+                text: backend.paused
+                      ? qsTr("Paused — press P to start again")
+                      : (backend.tooDark
+                         ? qsTr("The room is too dark to see you")
+                         : qsTr("No face in view"))
                 color: theme.muted
                 font.pixelSize: 14
             }
@@ -139,9 +161,13 @@ ApplicationWindow {
             }
 
             Label {
-                text: backend.faceVisible
-                      ? qsTr("Face tracked — confidence %1%").arg(Math.round(backend.confidence * 100))
-                      : qsTr("Looking for a face")
+                text: backend.paused
+                      ? qsTr("Paused — the camera is off")
+                      : (backend.faceVisible
+                         ? qsTr("Face tracked — confidence %1%").arg(Math.round(backend.confidence * 100))
+                         : (backend.tooDark
+                            ? qsTr("The room is too dark to see you")
+                            : qsTr("Looking for a face")))
                 color: theme.foreground
                 font.pixelSize: 13
             }
@@ -203,7 +229,7 @@ ApplicationWindow {
 
         Label {
             Layout.fillWidth: true
-            text: qsTr("C calibrate  ·  Space steer  ·  ? shortcuts  ·  Q quit")
+            text: qsTr("C calibrate  ·  Space steer  ·  P pause  ·  ? shortcuts  ·  Q quit")
             color: theme.muted
             font.pixelSize: 12
         }
@@ -259,6 +285,7 @@ ApplicationWindow {
                 model: [
                     { key: "C", desc: qsTr("Calibrate") },
                     { key: "Space", desc: qsTr("Start or stop steering") },
+                    { key: "P", desc: qsTr("Pause, and turn the camera off") },
                     { key: "Esc", desc: qsTr("Cancel calibration") },
                     { key: "?", desc: qsTr("Show this help") },
                     { key: "Q", desc: qsTr("Quit") }

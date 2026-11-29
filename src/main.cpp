@@ -26,12 +26,15 @@ int main(int argc, char *argv[]) {
     // Command line options, so the app can be driven without the keyboard.
     bool calibrate = false;
     bool steer = false;
+    bool startPaused = false;
     const QStringList arguments = app.arguments();
     for (int i = 1; i < arguments.size(); ++i) {
         if (arguments.at(i) == QStringLiteral("--calibrate"))
             calibrate = true;
         else if (arguments.at(i) == QStringLiteral("--steer"))
             steer = true;
+        else if (arguments.at(i) == QStringLiteral("--paused"))
+            startPaused = true;
     }
 
     Theme theme;
@@ -40,6 +43,8 @@ int main(int argc, char *argv[]) {
         backend.setStartWithCalibration();
     if (steer)
         backend.setStartWithSteering();
+    if (startPaused)
+        backend.setStartPaused();
     backend.applyStartupOptions();
 
     QQmlApplicationEngine engine;

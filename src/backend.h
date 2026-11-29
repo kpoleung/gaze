@@ -20,6 +20,7 @@ class Backend : public QObject {
     Q_PROPERTY(double gazeX READ gazeX NOTIFY gazeChanged)
     Q_PROPERTY(double gazeY READ gazeY NOTIFY gazeChanged)
     Q_PROPERTY(bool steering READ steering NOTIFY steeringChanged)
+    Q_PROPERTY(bool paused READ paused NOTIFY pausedChanged)
     Q_PROPERTY(bool calibrated READ calibrated NOTIFY calibrationChanged)
     Q_PROPERTY(bool calibrationSane READ calibrationSane NOTIFY calibrationChanged)
     Q_PROPERTY(double calibrationSpread READ calibrationSpread NOTIFY calibrationChanged)
@@ -43,6 +44,7 @@ public:
     // anyone touching the keyboard.
     void setStartWithCalibration() { startWithCalibration_ = true; }
     void setStartWithSteering() { startWithSteering_ = true; }
+    void setStartPaused() { startPaused_ = true; }
 
     // Apply the options above. This has to happen after they are set, which
     // is after the constructor has run, so it cannot live in there.
@@ -54,6 +56,7 @@ public:
     double gazeX() const { return gazeX_; }
     double gazeY() const { return gazeY_; }
     bool steering() const { return steering_; }
+    bool paused() const { return paused_; }
     bool calibrated() const { return calibrated_; }
     bool calibrationSane() const { return calibrationSane_; }
     double calibrationSpread() const { return calibrationSpread_; }
@@ -73,11 +76,13 @@ public:
     Q_INVOKABLE void startCalibration();
     Q_INVOKABLE void cancelCalibration();
     Q_INVOKABLE void toggleSteering();
+    Q_INVOKABLE void togglePause();
     Q_INVOKABLE void resetCalibration();
 
 signals:
     void gazeChanged();
     void steeringChanged();
+    void pausedChanged();
     void calibrationChanged();
     void statusChanged();
 
@@ -101,9 +106,14 @@ private:
     bool tooDark_ = false;
     bool startWithCalibration_ = false;
     bool startWithSteering_ = false;
+    bool startPaused_ = false;
     double gazeX_ = 0.0;
     double gazeY_ = 0.0;
     bool steering_ = false;
+    bool paused_ = false;
+    // Steering is remembered across a pause, so resuming puts the user
+    // back where they were.
+    bool steeringBeforePause_ = false;
     bool calibrated_ = false;
     bool calibrationSane_ = true;
     double calibrationSpread_ = 0.0;

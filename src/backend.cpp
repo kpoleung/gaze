@@ -62,11 +62,13 @@ Backend::Backend(QObject *parent) : QObject(parent) {
 }
 
 void Backend::applyStartupOptions() {
-    if (!startWithCalibration_ && !startWithSteering_)
+    if (!startWithCalibration_ && !startWithSteering_ && !startPaused_)
         return;
     // Wait for the window to be up, so the calibration overlay has somewhere
     // to appear.
     QTimer::singleShot(800, this, [this] {
+        if (startPaused_)
+            togglePause();
         if (startWithCalibration_)
             startCalibration();
     });
@@ -181,6 +183,13 @@ void Backend::readWorkerOutput() {
                 setStatus(QStringLiteral("Hold still and look at the circle"));
             }
             calibrationTimer_.start(2500);
+        } else if (type == QStringLiteral("paused")) {
+            qInfo() << "gaze: worker says paused =" << message.value(QStringLiteral("paused")).toBool()
+                    << "we think paused =" << paused_;
+            // Nothing to do: the backend already knows, but this confirms
+            // the camera really was released.
+            if (!paused_)
+                setStatus(QStringLiteral("Resumed"));
         } else if (type == QStringLiteral("error")) {
             setError(message.value(QStringLiteral("message")).toString());
         }
@@ -274,7 +283,33 @@ void Backend::resetCalibration() {
     setStatus(QStringLiteral("Calibration cleared"));
 }
 
+void Backend::togglePause() {
+    qInfo() << "gaze: togglePause, was paused =" << paused_;
+    paused_ = !paused_;
+    if (paused_) {
+        // Remember what the user was doing, and let the camera go.
+        steeringBeforePause_ = steering_;
+        steering_ = false;
+        sendCommand(QStringLiteral("{\"cmd\":\"pause\"}"));
+        emit steeringChanged();
+    } else {
+        sendCommand(QStringLiteral("{\"cmd\":\"resume\"}"));
+        if (steeringBeforePause_) {
+            steering_ = true;
+            sendCommand(QStringLiteral("{\"cmd\":\"enable\",\"on\":true}"));
+            emit steeringChanged();
+        }
+    }
+    emit pausedChanged();
+    setStatus(paused_ ? QStringLiteral("Paused, the camera is off")
+                       : QStringLiteral("Resumed"));
+}
+
 void Backend::toggleSteering() {
+    if (paused_) {
+        setStatus(QStringLiteral("Resume before steering"));
+        return;
+    }
     steering_ = !steering_;
     sendCommand(QStringLiteral("{\"cmd\":\"enable\",\"on\":%1}")
                     .arg(steering_ ? QStringLiteral("true") : QStringLiteral("false")));

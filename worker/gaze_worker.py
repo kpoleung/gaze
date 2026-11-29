@@ -131,6 +131,7 @@ class GazeEngine:
         self.model_was_negated = False
         self.spread = 0.0
         self.enabled = False
+        self.paused = False
 
     # -- camera -------------------------------------------------------------
 
@@ -144,6 +145,12 @@ class GazeEngine:
         # Let the camera settle on exposure before we start measuring.
         for _ in range(10):
             self.cap.read()
+
+    def close_camera(self):
+        """Hand the camera back to the rest of the system."""
+        if self.cap is not None:
+            self.cap.release()
+            self.cap = None
 
     # -- per-eye measurement ------------------------------------------------
 
@@ -337,6 +344,13 @@ class GazeEngine:
     def run(self):
         self.open_camera()
         while True:
+            if self.cap is None:
+                # Paused: the camera is released, so there is nothing to
+                # read until the app asks for it back.
+                time.sleep(0.05)
+                self._handle_commands(None)
+                continue
+
             ok, frame = self.cap.read()
             if not ok:
                 time.sleep(0.01)
@@ -430,6 +444,20 @@ class GazeEngine:
                     "ready": self.model is not None,
                     "accepted": accepted,
                 })
+            elif kind == "pause":
+                self.paused = True
+                self.enabled = False
+                self.close_camera()
+                self._emit({"type": "paused", "paused": True})
+            elif kind == "resume":
+                if self.cap is None:
+                    try:
+                        self.open_camera()
+                    except Exception as exc:
+                        self._emit({"type": "error", "message": str(exc)})
+                        continue
+                self.paused = False
+                self._emit({"type": "paused", "paused": False})
             elif kind == "reset":
                 self.samples = []
                 self.model = None

@@ -39,12 +39,24 @@ gaze          # run it
 
 The app appears in the launcher as **Gaze**.
 
+It can also be started in a particular state:
+
+```sh
+gaze --calibrate   # start by calibrating
+gaze --steer       # start with the pointer already steering
+gaze --paused      # start with the camera closed
+```
+
+`--calibrate --steer` together does the whole thing unattended: it
+calibrates, then starts steering as soon as the calibration is done.
+
 ## Using it
 
 | Key | What it does |
 | --- | --- |
 | `C` | Start calibration |
 | `Space` | Start or stop steering the pointer |
+| `P` | Pause, which lets go of the camera entirely |
 | `Esc` | Cancel calibration |
 | `?` | Show the shortcuts |
 | `Q` | Quit |
@@ -56,6 +68,11 @@ indicator so you can see the mapping working.
 **Steering is a mode, not a default.** The pointer only follows your eyes
 while steering is on. Press `Space` to turn it on, and again to hand the
 pointer back. That way the app never fights you for the cursor.
+
+**Pause lets go of the camera.** Press `P` and the app stops looking, closes
+the camera, and frees the device for anything else that wants it. Nothing
+is recorded and no frames are processed while it is paused. Press `P` again
+to pick up where you were, steering included.
 
 ## Accuracy
 
@@ -76,6 +93,11 @@ Two things help:
 
 Bright light helps a lot. The app lifts the contrast of dim frames
 automatically, but a well-lit face is measurably more accurate.
+
+**The calibration has to be done properly.** Watch each circle as it
+appears. If you look at the screen the whole time instead, the app cannot
+tell where you were looking, and it will say so rather than steering the
+pointer the wrong way.
 
 ## Layout
 
