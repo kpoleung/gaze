@@ -48,8 +48,19 @@ Backend::Backend(QObject *parent) : QObject(parent) {
         setStatus(QStringLiteral("Pointer ready"));
 
     connect(&worker_, &QProcess::readyReadStandardOutput, this, &Backend::readWorkerOutput);
-    connect(&worker_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+    connect(&worker_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        qInfo() << "gaze: worker error" << error << worker_.errorString();
         setError(QStringLiteral("The gaze worker stopped unexpectedly"));
+    });
+    connect(&worker_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        qInfo() << "gaze: worker finished with" << code << status;
+    });
+    // The worker's errors go to stderr, which nothing was reading, so they
+    // were being thrown away.
+    connect(&worker_, &QProcess::readyReadStandardError, this, [this] {
+        const QString text = QString::fromUtf8(worker_.readAllStandardError());
+        for (const QString &line : text.split('\n', Qt::SkipEmptyParts))
+            qWarning().noquote() << "gaze worker:" << line;
     });
 
     // The calibration flow shows one point at a time; this timer decides how
@@ -75,20 +86,31 @@ void Backend::applyStartupOptions() {
 }
 
 QString Backend::dataFile(const QString &name) const {
-    // The worker and the model live next to the installed data, but during
-    // development they are still in the source tree, so look in both places.
+    // The worker and the model are installed as data. Look in the places
+    // they can actually be, rather than guessing, and return an empty
+    // string if there is no such file, so the app can say what is missing
+    // instead of starting a process that cannot work.
     const QString appDir = QCoreApplication::applicationDirPath();
+    const QString home = QDir::homePath();
     const QStringList candidates = {
         appDir + QStringLiteral("/../share/gaze/") + name,
-        QCoreApplication::applicationDirPath() + QStringLiteral("/../../share/gaze/") + name,
+        appDir + QStringLiteral("/../../share/gaze/") + name,
+        QStringLiteral("/usr/share/gaze/") + name,
+        QStringLiteral("/usr/local/share/gaze/") + name,
+        home + QStringLiteral("/.local/share/gaze/") + name,
         QDir::currentPath() + QStringLiteral("/worker/") + name,
         QDir::currentPath() + QStringLiteral("/models/") + name,
     };
     for (const QString &candidate : candidates) {
-        if (QFileInfo::exists(candidate))
-            return QFileInfo(candidate).absoluteFilePath();
+        const QFileInfo info(candidate);
+        if (info.exists()) {
+            // Canonicalise, so that a path like /tmp/../share is rejected
+            // rather than silently pointing somewhere else.
+            const QString resolved = info.canonicalFilePath();
+            return resolved.isEmpty() ? info.absoluteFilePath() : resolved;
+        }
     }
-    return candidates.first();
+    return QString();
 }
 
 Backend::~Backend() {
@@ -103,6 +125,11 @@ Backend::~Backend() {
 void Backend::startWorker() {
     const QString workerPath = dataFile(QStringLiteral("gaze_worker.py"));
     const QString modelPath = dataFile(QStringLiteral("face_landmarker.task"));
+
+    if (workerPath.isEmpty() || modelPath.isEmpty()) {
+        setError(QStringLiteral("The gaze worker or its model could not be found"));
+        return;
+    }
 
     // The worker needs MediaPipe, which lives in a private environment.
     // Use that interpreter directly: a symlinked one resolves through to the

@@ -47,6 +47,12 @@ int main(int argc, char *argv[]) {
         backend.setStartPaused();
     backend.applyStartupOptions();
 
+    // Say why the app is going away, because a desktop app that quits on
+    // its own is impossible to diagnose from the outside.
+    QObject::connect(&app, &QGuiApplication::aboutToQuit, []() {
+        qInfo() << "gaze: about to quit";
+    });
+
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("theme"), &theme);
     engine.rootContext()->setContextProperty(QStringLiteral("backend"), &backend);
