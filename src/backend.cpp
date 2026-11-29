@@ -1,5 +1,7 @@
 #include "backend.h"
 
+#include "control.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -319,6 +321,53 @@ void Backend::resetCalibration() {
     sendCommand(QStringLiteral("{\"cmd\":\"reset\"}"));
     emit calibrationChanged();
     setStatus(QStringLiteral("Calibration cleared"));
+}
+
+void Backend::startControlServer() {
+    // A local socket, so another copy of the app can tell this one what to
+    // do. The window deliberately never takes the keyboard, so this is how
+    // it gets driven.
+    QLocalServer::removeServer(controlSocketName());
+    controlServer_ = new QLocalServer(this);
+    controlServer_->setSocketOptions(QLocalServer::UserAccessOption);
+    if (!controlServer_->listen(controlSocketName())) {
+        qWarning() << "gaze: could not listen for commands:" << controlServer_->errorString();
+        return;
+    }
+    connect(controlServer_, &QLocalServer::newConnection, this, &Backend::handleControlConnection);
+}
+
+void Backend::handleControlConnection() {
+    QLocalSocket *socket = controlServer_->nextPendingConnection();
+    if (!socket)
+        return;
+    connect(socket, &QLocalSocket::readyRead, this, [this, socket] {
+        const QString text = QString::fromUtf8(socket->readAll()).trimmed();
+        applyCommandText(text);
+        socket->disconnectFromServer();
+    });
+    connect(socket, &QLocalSocket::disconnected, socket, &QLocalSocket::deleteLater);
+}
+
+void Backend::applyCommandText(const QString &text) {
+    const QString command = text.trimmed().toLower();
+    qInfo() << "gaze: command" << command;
+    if (command == QStringLiteral("calibrate"))
+        startCalibration();
+    else if (command == QStringLiteral("steer"))
+        toggleSteering();
+    else if (command == QStringLiteral("pause"))
+        togglePause();
+    else if (command == QStringLiteral("reset"))
+        resetCalibration();
+    else if (command == QStringLiteral("quit"))
+        QCoreApplication::quit();
+    else
+        setError(QStringLiteral("Unknown command: %1").arg(text));
+}
+
+void Backend::applyCommand(const QString &command) {
+    applyCommandText(command);
 }
 
 void Backend::togglePause() {

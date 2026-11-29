@@ -9,9 +9,10 @@ After=grapheme-session.target
 [Service]
 Type=simple
 ExecStart=/usr/bin/gaze
-# The app is useless without a camera, but restarting endlessly in that case
-# would just spin, so give up after a few tries.
-Restart=on-failure
+# Restart whenever the app stops, including a clean exit, because the whole
+# point of the service is that the app is always there. The start limit
+# above stops it spinning if it cannot stay up.
+Restart=always
 RestartSec=5
 
 [Install]

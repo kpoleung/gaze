@@ -5,12 +5,28 @@
  * window down with it.
  */
 #include <QGuiApplication>
+#include <QLocalSocket>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 
 #include "backend.h"
+#include "control.h"
 #include "theme.h"
+
+// Send a command to an instance that is already running. Returns false when
+// there is none, so the caller can start one instead.
+static bool sendCommandToRunningInstance(const QString &command) {
+    QLocalSocket socket;
+    socket.connectToServer(controlSocketName());
+    if (!socket.waitForConnected(500))
+        return false;
+    socket.write(command.toUtf8() + "\n");
+    socket.flush();
+    socket.waitForBytesWritten(1000);
+    socket.disconnectFromServer();
+    return true;
+}
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
@@ -27,18 +43,32 @@ int main(int argc, char *argv[]) {
     bool calibrate = false;
     bool steer = false;
     bool startPaused = false;
+    QString command;
     const QStringList arguments = app.arguments();
     for (int i = 1; i < arguments.size(); ++i) {
-        if (arguments.at(i) == QStringLiteral("--calibrate"))
+        const QString argument = arguments.at(i);
+        if (argument == QStringLiteral("--calibrate"))
             calibrate = true;
-        else if (arguments.at(i) == QStringLiteral("--steer"))
+        else if (argument == QStringLiteral("--steer"))
             steer = true;
-        else if (arguments.at(i) == QStringLiteral("--paused"))
+        else if (argument == QStringLiteral("--paused"))
             startPaused = true;
+        else if (argument == QStringLiteral("--command") && i + 1 < arguments.size())
+            command = arguments.at(++i);
+    }
+
+    // A command aimed at an instance that is already running goes to it
+    // rather than starting a second one.
+    if (!command.isEmpty()) {
+        if (sendCommandToRunningInstance(command))
+            return 0;
+        qInfo().noquote() << "gaze: no running instance to send" << command << "to";
+        return 1;
     }
 
     Theme theme;
     Backend backend;
+    backend.startControlServer();
     if (calibrate)
         backend.setStartWithCalibration();
     if (steer)

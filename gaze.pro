@@ -27,6 +27,7 @@ SOURCES += \
 
 HEADERS += \
     src/backend.h \
+    src/control.h \
     src/theme.h \
     src/wayland-pointer.h \
     $$VL_HDR

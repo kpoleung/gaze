@@ -61,6 +61,39 @@ gaze --paused      # start with the camera closed
 `--calibrate --steer` together does the whole thing unattended: it
 calibrates, then starts steering as soon as the calibration is done.
 
+### Driving the app that is already running
+
+The window must never take the keyboard, or it would swallow the keystrokes
+meant for whatever you are working in. Qt will not let a window opt out of
+being focused on its own, so the compositor has to do it. Add this to
+`~/.config/hypr/hyprland.lua`:
+
+```lua
+-- Gaze is a status panel. It must not pull the keyboard away from whatever
+-- is being worked in, so it does not take focus when it opens.
+o.window("gaze", { no_focus = true })
+```
+
+Then `hyprctl reload`.
+
+With that in place, everything is driven through a local socket instead:
+
+```sh
+gaze-control calibrate   # start calibrating
+gaze-control steer       # start or stop steering
+gaze-control pause       # pause, releasing the camera
+gaze-control reset       # clear the calibration
+gaze-control quit        # quit the app
+```
+
+Those make good keybindings, so you can start a calibration or pause the
+app without reaching for the mouse:
+
+```bash
+bind = $mainMod, C, exec, gaze-control calibrate
+bind = $mainMod, P, exec, gaze-control pause
+```
+
 ## Using it
 
 | Key | What it does |
@@ -146,6 +179,7 @@ python3 tests/test_gaze.py  # the geometry and calibration tests
 - A camera at `/dev/video1`
 - `qmake6`, `make`, and a C++ compiler
 - Python 3 with `mediapipe`, `opencv-python-headless`, and `numpy`
+- The `no_focus` window rule above, so the panel does not steal the keyboard
 
 The package builds its own environment for MediaPipe, since there is no
 Arch package for it. numpy and OpenCV come from the Arch repositories and

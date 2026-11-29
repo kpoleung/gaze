@@ -14,12 +14,13 @@ ApplicationWindow {
     Material.accent: theme.accent
     Material.roundedScale: theme.radius
 
-    // The window must not steal focus from the app the user is steering,
-    // because the cursor they are controlling may be in another window.
-    flags: Qt.Tool
+    // The window must never take the keyboard. It is a status panel that
+    // sits over the desktop, and if it held the focus it would swallow the
+    // keystrokes meant for whatever the user is actually working in.
+    flags: Qt.Tool | Qt.WindowDoesNotAcceptFocus
 
     Shortcut {
-        sequence: "Q"
+        sequence: "Ctrl+Q"
         onActivated: Qt.quit()
     }
     Shortcut {
@@ -239,7 +240,7 @@ ApplicationWindow {
 
         Label {
             Layout.fillWidth: true
-            text: qsTr("C calibrate  ·  Space steer  ·  P pause  ·  ? shortcuts  ·  Q quit")
+            text: qsTr("C calibrate  ·  Space steer  ·  P pause  ·  ? shortcuts  ·  Ctrl+Q quit")
             color: theme.muted
             font.pixelSize: 12
         }
@@ -298,7 +299,7 @@ ApplicationWindow {
                     { key: "P", desc: qsTr("Pause, and turn the camera off") },
                     { key: "Esc", desc: qsTr("Cancel calibration") },
                     { key: "?", desc: qsTr("Show this help") },
-                    { key: "Q", desc: qsTr("Quit") }
+                    { key: "Ctrl+Q", desc: qsTr("Quit") }
                 ]
                 delegate: RowLayout {
                     required property var modelData

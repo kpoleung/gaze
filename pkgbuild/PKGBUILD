@@ -75,6 +75,8 @@ package() {
   install -Dm644 pkgbuild/gaze.desktop "$pkgdir/usr/share/applications/gaze.desktop"
   install -Dm644 pkgbuild/gaze.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/gaze.svg"
   install -Dm644 pkgbuild/gaze.service "$pkgdir/usr/lib/systemd/user/gaze.service"
+  install -Dm755 bin/gaze-control "$pkgdir/usr/bin/gaze-control"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 pkgbuild/hyprland-rule.lua "$pkgdir/usr/share/doc/$pkgname/hyprland-rule.lua"
 }

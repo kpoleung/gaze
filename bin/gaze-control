@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Drive the running Gaze app.
+#
+#   gaze-control calibrate   start calibrating
+#   gaze-control steer       start or stop steering
+#   gaze-control pause       pause, releasing the camera
+#   gaze-control reset       clear the calibration
+#   gaze-control quit        quit the app
+set -euo pipefail
+
+case "${1:-}" in
+    calibrate|steer|pause|reset|quit)
+        exec /usr/bin/gaze --command "$1"
+        ;;
+    *)
+        echo "usage: gaze-control {calibrate|steer|pause|reset|quit}" >&2
+        exit 2
+        ;;
+esac

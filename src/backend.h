@@ -2,6 +2,8 @@
  * flow, and the pointer. QML reads the properties and calls the actions. */
 #pragma once
 
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QObject>
 #include <QPointF>
 #include <QProcess>
@@ -46,6 +48,10 @@ public:
     void setStartWithSteering() { startWithSteering_ = true; }
     void setStartPaused() { startPaused_ = true; }
 
+    // Listen for commands from another copy of the app, so the running one
+    // can be driven without either window holding the keyboard.
+    void startControlServer();
+
     // Apply the options above. This has to happen after they are set, which
     // is after the constructor has run, so it cannot live in there.
     void applyStartupOptions();
@@ -78,6 +84,7 @@ public:
     Q_INVOKABLE void toggleSteering();
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void resetCalibration();
+    Q_INVOKABLE void applyCommand(const QString &command);
 
 signals:
     void gazeChanged();
@@ -88,6 +95,8 @@ signals:
 
 private:
     QString dataFile(const QString &name) const;
+    void handleControlConnection();
+    void applyCommandText(const QString &text);
     void startWorker();
     void readWorkerOutput();
     void sendCommand(const QString &json);
@@ -107,6 +116,7 @@ private:
     bool startWithCalibration_ = false;
     bool startWithSteering_ = false;
     bool startPaused_ = false;
+    QLocalServer *controlServer_ = nullptr;
     double gazeX_ = 0.0;
     double gazeY_ = 0.0;
     bool steering_ = false;
