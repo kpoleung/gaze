@@ -123,8 +123,11 @@ Adds \`gaze\`, a desktop app that watches the webcam, works out where you are lo
 
 \`pkgbuilds/gaze/hyprland-rule.lua\` has the Hyprland window rule that keeps the panel from pulling focus away from whatever you are working in.
 EOF
+    # For a pull request from a fork, the head is namespaced with the
+    # account that owns the fork, not with the whole repository path.
+    FORK_OWNER="${FORK%%/*}"
     gh pr create --repo "$OMARCHY_PKGS" \
-        --base master --head "$FORK:feat/gaze" \
+        --base master --head "$FORK_OWNER:feat/gaze" \
         --title "Add gaze: steer the mouse with your eyes" \
         --body-file "$BODY_FILE"
 else
